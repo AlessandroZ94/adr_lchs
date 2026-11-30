@@ -193,6 +193,8 @@ def spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
         final_state = final_state / np.linalg.norm(final_state)
     return final_state
 
+
+
 def fe_spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
     N= 2**n
     j_indices = np.arange(N)

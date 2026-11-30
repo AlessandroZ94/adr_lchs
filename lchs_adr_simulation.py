@@ -34,49 +34,49 @@ def spectral_diff_adv(n, t, cx, c, D, L, a, init_state):
 # ==== SIMULATION EXECUTION ====
 n_qubits = 5
 
-D = 0.001
-#D=0.1
+#D = 0.001
+D = 0.1
 a_am = 0.1
 a_mid = 0.2
-c_max = 0.4
+c_am = 0.1
+c_mid = 0.2
+
 N = 2**n_qubits
-L = 2 * np.pi               
+L = 2 * np.pi
 x = np.linspace(0, L, N, endpoint=False)
 x_periodic = np.concatenate((x, [L]))
-dx = L / N
 
-c_L = 0.0
-c_H = c_max
-c = -4*(c_H - c_L)/L**2 * x**2 + 4*(c_H - c_L)/L * x 
-cx = -8*(c_H - c_L)/L**2 * x + 4*(c_H - c_L)/L 
+# Smooth periodic velocity c(x) = -0.1*cos(x) + 0.2 (for L = 2*pi) and its derivative
+k0 = 2 * np.pi / L
+c = -c_am * np.cos(k0 * x) + c_mid
+cx = c_am * k0 * np.sin(k0 * x)
 
-a = (a_am * np.sin(x)+a_mid)
+a = a_am * np.sin(k0 * x) + a_mid
+
 # Initial State: Gaussian
-sigma = L/20
-mu = L/2
-state = np.exp(-0.5*((x-mu)/sigma)**2)
+sigma = L / 20
+mu = L / 2
+state = np.exp(-0.5 * ((x - mu) / sigma)**2)
 state = state / np.linalg.norm(state)
 
 ts = [0.5, 1.0, 1.5, 2.0]
 
-
-plt.rcParams.update({""
+plt.rcParams.update({
     "text.usetex": True,
     "font.size": 18,
-    "text.latex.preamble": r"\usepackage{amsmath}", # Loads amsmath for \boldsymbol
-    "figure.figsize": (5, 4), # SMALLER figure = LARGER relative text
-    "axes.labelsize": 18,       # Now 14 will look huge and readable
+    "text.latex.preamble": r"\usepackage{amsmath}",
+    "figure.figsize": (5, 4),
+    "axes.labelsize": 18,
     "xtick.labelsize": 16,
     "ytick.labelsize": 16,
 })
 
 plt.figure()
 plt.plot(x_periodic, np.concatenate((state, [state[0]])), 'ko', markersize=4)
-plt.plot(x_periodic, np.concatenate((state, [state[0]])), 'k-', label='$t=0$',)
+plt.plot(x_periodic, np.concatenate((state, [state[0]])), 'k-', label=r'$t=0$')
 errs = []
 
 for t in ts:
-    # Explicitly set normalize=False to compare the true decaying amplitudes
     lchs_state, success_prob = lchs(
         n_qubits,
         t,
@@ -88,34 +88,31 @@ for t in ts:
         init_state=state,
         eps=1e-3,
         fixed_J=False,
-        normalize=False, 
+        normalize=False,
     )
     exact = spectral_diff_adv(n_qubits, t, cx, c, D, L, a, init_state=state)
-    errs.append(np.linalg.norm(np.real(lchs_state) - np.real(exact)))
+    lchs_real = np.real(lchs_state)
+    exact_real = np.real(exact)
+    errs.append(np.linalg.norm(lchs_real - exact_real))
 
-    #plot
-    lchs_state = np.concatenate((lchs_state, [lchs_state[0]]))
-    exact = np.concatenate((exact, [exact[0]]))
-    
-    lchs_state = np.real(lchs_state)
-    exact = np.real(exact)
-    line, = plt.plot(x_periodic, lchs_state/np.linalg.norm(lchs_state), 'o', markersize=4)
+    # Normalize on the N-point grid before periodic wrap
+    lchs_norm = lchs_real / np.linalg.norm(lchs_real)
+    exact_norm = exact_real / np.linalg.norm(exact_real)
+
+    line, = plt.plot(x_periodic, np.concatenate((lchs_norm, [lchs_norm[0]])), 'o', markersize=4)
     color = line.get_color()
-    plt.plot(x_periodic, exact/np.linalg.norm(exact), '-', color=color, label=f'$t={t:.1f}$')
-    
-plt.xlabel('$x$')
-plt.ylabel('$|\phi \\rangle$')
+    plt.plot(x_periodic, np.concatenate((exact_norm, [exact_norm[0]])), '-', color=color, label=f'$t={t:.1f}$')
+
+plt.xlabel(r'$x$')
+plt.ylabel(r'$|\phi\rangle$')
 plt.legend(loc='best', fontsize=14)
-parameter_suffix = f'D{D:g}_a_am{a_am:g}_c_max{c_max:g}'
+parameter_suffix = f'D{D:g}_a_am{a_am:g}_c_am{c_am:g}_c_mid{c_mid:g}'
 plt.savefig(f'./figures/diff_adv_{parameter_suffix}.pdf', bbox_inches='tight')
 plt.show()
 
-
-plt.figure() 
+plt.figure()
 plt.semilogy(ts, errs, 'o-')
-plt.xlabel('$t$')
+plt.xlabel(r'$t$')
 plt.ylabel(r'$||\boldsymbol{\phi} - \boldsymbol{\phi}_{h}||_2$')
-ax = plt.gca()
-ax.set_ylim(9e-8, 3e-7)
 plt.savefig(f'./figures/diff_adv_error_{parameter_suffix}.pdf', bbox_inches='tight')
 plt.show()

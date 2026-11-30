@@ -27,17 +27,17 @@ plt.rcParams.update({""
 mu = 0.1
 a_am = 0.1
 a_mid = 0.2
-c_max = 0.4
+c_am = 0.1
+c_mid = 0.2
 L = 2 * np.pi
-c_L = 0.0
-c_H = c_max
+
 alpha = np.exp(1)
 eps = 1e-3
 R = 2 * (1 + np.log((3 + 3 / (2 * np.pi)) / eps))
 t = 1
 n_qubits = np.arange(4,11, 1)
 
-Tau_c = L / c_H
+Tau_c = L/(c_mid-c_am)
 Tau_r = 1 / (a_mid - a_am) if (a_mid - a_am) != 0 else np.inf
 Tau_D = L**2 / mu
 print(f"Tau_c = {Tau_c:.2f}, Tau_r = {Tau_r:.2f}, Tau_D = {Tau_D:.2f}")
@@ -49,9 +49,11 @@ for d in [1, 2, 3]:
         dx = L / N
         x = np.linspace(0, L, N, endpoint=False)
 
-        c = -4 * (c_H - c_L) / L**2 * x**2 + 4 * (c_H - c_L) / L * x
-        cx = -8 * (c_H - c_L) / L**2 * x + 4 * (c_H - c_L) / L
-        a = a_am * np.sin(x) + a_mid
+        k0 = 2 * np.pi / L
+        c = -c_am * np.cos(k0 * x) + c_mid
+        cx = c_am * k0 * np.sin(k0 * x)
+
+        a = a_am * np.sin(k0 * x) + a_mid
 
         gamma_c = np.max(np.abs(c))
         gamma_r = np.max(a + 0.5 * cx) - np.min(a + 0.5 * cx)

@@ -23,11 +23,11 @@ d = 1
 mu = 0.1
 a_am = 0.1
 a_mid = 0.2
-c_max = 0.4
-L = 2 * np.pi               
+c_am = 0.1
+c_mid = 0.2
+L = 2 * np.pi              
 
-c_L = 0.0
-c_H = c_max
+
 
 alpha = np.exp(1)
 
@@ -48,9 +48,11 @@ for eps in eps_vector:
         x = np.linspace(0, L, N, endpoint=False)
 
         # Continuous functions sampled at current resolution
-        c = -4 * (c_H - c_L) / L**2 * x**2 + 4 * (c_H - c_L) / L * x
-        cx = -8 * (c_H - c_L) / L**2 * x + 4 * (c_H - c_L) / L
-        a = (a_am * np.sin(x) + a_mid)
+        k0 = 2 * np.pi / L
+        c = -c_am * np.cos(k0 * x) + c_mid
+        cx = c_am * k0 * np.sin(k0 * x)
+
+        a = a_am * np.sin(k0 * x) + a_mid
 
         # Maxima re-evaluated based on discrete sampling
         gamma_c = np.max(np.abs(c))
