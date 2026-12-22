@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 from scipy.linalg import expm
 from lchs import lchs
 
-def spectral_diff_adv(n, t, cx, c, D, L, a, init_state):
+def spectral_diff_adv(n, t, cx, c, mu, L, a, init_state):
     """Computes the exact pseudo-spectral solution phi(t) = exp(-At) * phi(0)."""
     N = 2**n
     j_indices = np.arange(N)
@@ -26,16 +26,16 @@ def spectral_diff_adv(n, t, cx, c, D, L, a, init_state):
     C_prime = np.diag(cx)
     R_mat = np.diag(a)
     
-    # A = -D * D^2 + 1/2 (C*D + D*C) + R + C'/2
-    A_mat = -D * D2_mat + 0.5 * (C_mat @ D_mat + D_mat @ C_mat) + R_mat + 0.5 * C_prime
+    # A = -mu * D^2 + 1/2 (C*D + D*C) + R + C'/2
+    A_mat = -mu * D2_mat + 0.5 * (C_mat @ D_mat + D_mat @ C_mat) + R_mat + 0.5 * C_prime
     
     return expm(-A_mat * t) @ init_state
 
 # ==== SIMULATION EXECUTION ====
 n_qubits = 5
 
-D = 0.001
-#D = 0.1
+mu = 0.001
+#mu = 0.1
 a_am = 0.1
 a_mid = 0.2
 c_am = 0.1
@@ -55,8 +55,8 @@ a = a_am * np.sin(k0 * x) + a_mid
 
 # Initial State: Gaussian
 sigma = L / 20
-mu = L / 2
-state = np.exp(-0.5 * ((x - mu) / sigma)**2)
+x_0 = L / 2
+state = np.exp(-0.5 * ((x - x_0) / sigma)**2)
 state = state / np.linalg.norm(state)
 
 ts = [0.5, 1.0, 1.5, 2.0]
@@ -82,7 +82,7 @@ for t in ts:
         t,
         cx,
         c,
-        D,
+        mu,
         L,
         a=a,
         init_state=state,
@@ -90,7 +90,7 @@ for t in ts:
         fixed_J=False,
         normalize=False,
     )
-    exact = spectral_diff_adv(n_qubits, t, cx, c, D, L, a, init_state=state)
+    exact = spectral_diff_adv(n_qubits, t, cx, c, mu, L, a, init_state=state)
     lchs_real = np.real(lchs_state)
     exact_real = np.real(exact)
     errs.append(np.linalg.norm(lchs_real - exact_real))
@@ -106,7 +106,7 @@ for t in ts:
 plt.xlabel(r'$x$')
 plt.ylabel(r'$|\phi\rangle$')
 plt.legend(loc='best', fontsize=14)
-parameter_suffix = f'D{D:g}_a_am{a_am:g}_c_am{c_am:g}_c_mid{c_mid:g}'
+parameter_suffix = f'D{mu:g}_a_am{a_am:g}_c_am{c_am:g}_c_mid{c_mid:g}'
 plt.savefig(f'./figures/diff_adv_{parameter_suffix}.pdf', bbox_inches='tight')
 plt.show()
 

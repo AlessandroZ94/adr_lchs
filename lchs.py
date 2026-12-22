@@ -27,7 +27,7 @@ def lchs(
     t,
     cx,
     c,
-    D,
+    mu,
     L,
     a=None,
     init_state=None,
@@ -77,10 +77,10 @@ def lchs(
     else:
         shift = 0.0
 
-    L_mat = -D * D2_mat + R_mat + 0.5 * C_prime - shift * np.eye(N)
+    L_mat = -mu * D2_mat + R_mat + 0.5 * C_prime - shift * np.eye(N)
     H_mat = -0.5j * (C_mat @ D_mat + D_mat @ C_mat)
 
-    norm_L = D * (np.pi * N / L) ** 2 + np.max(np.abs(cx / 2)) + np.max(np.abs(a))
+    norm_L = mu * (np.pi * N / L) ** 2 + np.max(np.abs(cx / 2)) + np.max(np.abs(a))
     norm = t * norm_L
     const = (3 + 3 / (2 * np.pi)) / eps
     gamma = np.sqrt(1 + np.log(const))
@@ -162,7 +162,7 @@ def lchs(
 
     return final, success_prob
 
-def spectral_diff_adv_op(n, t, cx, c, D, L, a, shift=0):
+def spectral_diff_adv_op(n, t, cx, c, mu, L, a, shift=0):
     N= 2**n
     j_indices = np.arange(N)
     k_j = 2*np.pi /L * np.where(j_indices < N/2, j_indices, j_indices - N)
@@ -172,11 +172,11 @@ def spectral_diff_adv_op(n, t, cx, c, D, L, a, shift=0):
     D1 = QFT_inv @ P1 @ QFT
     D2 = QFT_inv @ P2 @ QFT
 
-    A = - (D*D2 - 0.5*(np.diag(c) @ D1 + D1 @ np.diag(c)) - 0.5*np.diag(cx) - np.diag(a)) - shift * np.eye(N)
+    A = - (mu*D2 - 0.5*(np.diag(c) @ D1 + D1 @ np.diag(c)) - 0.5*np.diag(cx) - np.diag(a)) - shift * np.eye(N)
     U = expm(-A*t)
     return U, A
 
-def spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
+def spectral_diff_adv(n, t, cx, c, mu, L, a, init_state, normalize=True):
     N= 2**n
     j_indices = np.arange(N)
     k_j = 2*np.pi /L * np.where(j_indices < N/2, j_indices, j_indices - N)
@@ -186,7 +186,7 @@ def spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
     D1 = QFT_inv @ P1 @ QFT
     D2 = QFT_inv @ P2 @ QFT
 
-    A = - (D*D2-0.5*(np.diag(c) @ D1 + D1 @ np.diag(c)) - 0.5*np.diag(cx)-np.diag(a))
+    A = - (mu*D2-0.5*(np.diag(c) @ D1 + D1 @ np.diag(c)) - 0.5*np.diag(cx)-np.diag(a))
     
     final_state = expm(-A*t) @ init_state
     if normalize:
@@ -195,7 +195,7 @@ def spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
 
 
 
-def fe_spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
+def fe_spectral_diff_adv(n, t, cx, c, mu, L, a, init_state, normalize=True):
     N= 2**n
     j_indices = np.arange(N)
     k_j = 2*np.pi /L * np.where(j_indices < N/2, j_indices, j_indices - N)
@@ -205,7 +205,7 @@ def fe_spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
     D1 = QFT_inv @ P1 @ QFT
     D2 = QFT_inv @ P2 @ QFT
 
-    A = - (D*D2-0.5*(np.diag(c) @ D1 + D1 @ np.diag(c)) - 0.5*np.diag(cx)-np.diag(a))
+    A = - (mu*D2-0.5*(np.diag(c) @ D1 + D1 @ np.diag(c)) - 0.5*np.diag(cx)-np.diag(a))
 
     N_steps = 10000
     dt = t / N_steps
@@ -219,11 +219,11 @@ def fe_spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
         final_state = final_state / np.linalg.norm(final_state)
     return final_state
 
-def fd_diff_adv_op(n, cx, c, D, L, a):
+def fd_diff_adv_op(n, cx, c, mu, L, a):
     """Periodic central-difference operator A, with d(phi)/dt = -A phi.
 
     Same splitting as the spectral solvers:
-    A = -D*D2 + 1/2 (C*D1 + D1*C) + C'/2 + R
+    A = -mu*D2 + 1/2 (C*D1 + D1*C) + C'/2 + R
     """
     N = 2**n
     dx = L / N
@@ -235,12 +235,12 @@ def fd_diff_adv_op(n, cx, c, D, L, a):
     D2 = (right - 2 * I + left) / dx**2
 
     C = sparse.diags(c)
-    return (-D * D2 + 0.5 * (C @ D1 + D1 @ C) + sparse.diags(0.5 * cx + a)).tocsr()
+    return (-mu * D2 + 0.5 * (C @ D1 + D1 @ C) + sparse.diags(0.5 * cx + a)).tocsr()
 
-def fe_fd_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
+def fe_fd_diff_adv(n, t, cx, c, mu, L, a, init_state, normalize=True):
     N_steps = 100000
     dt = t / N_steps
-    A = fd_diff_adv_op(n, cx, c, D, L, a)
+    A = fd_diff_adv_op(n, cx, c, mu, L, a)
     M = (sparse.identity(2**n) - dt * A).tocsr()
 
     state = init_state
@@ -251,10 +251,10 @@ def fe_fd_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
         final_state = state / np.linalg.norm(state)
     return final_state
 
-def be_fd_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
+def be_fd_diff_adv(n, t, cx, c, mu, L, a, init_state, normalize=True):
     N_steps = 100000
     dt = t / N_steps
-    A = fd_diff_adv_op(n, cx, c, D, L, a)
+    A = fd_diff_adv_op(n, cx, c, mu, L, a)
     # The matrix is constant in time, so factorize it once
     lu = splu((sparse.identity(2**n) + dt * A).tocsc())
 

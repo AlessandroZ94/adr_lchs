@@ -19,7 +19,7 @@ plt.rcParams.update({""
 plt.figure()
 for n_qubits in ns:
     print(f'Running for n={n_qubits} qubits...')
-    D = 0.1
+    mu = 0.1
     N = 2**n_qubits
     L = 2 * np.pi               
     t=0.5
@@ -43,15 +43,15 @@ for n_qubits in ns:
 
 
 
-    spectral = spectral_diff_adv(n_qubits, t, cx, c, D, L, a*np.ones_like(c), init_state=state, normalize=False)
+    spectral = spectral_diff_adv(n_qubits, t, cx, c, mu, L, a*np.ones_like(c), init_state=state, normalize=False)
     spectral = np.concatenate((spectral, [spectral[0]]))  # Enforce periodicity
     
     exact = + 1/(L)*np.exp(-a*t) + np.zeros_like(x)
     for k in range(1,1000):
-        exact = exact +np.exp(-D*(2*np.pi*k/L)**2*t-a*t)*2/L*np.cos(2*k*np.pi/L*(x-(x_0+c_H*t)))
+        exact = exact +np.exp(-mu*(2*np.pi*k/L)**2*t-a*t)*2/L*np.cos(2*k*np.pi/L*(x-(x_0+c_H*t)))
     
     exact = np.concatenate((exact, [exact[0]]))  # Enforce periodicity
-    #exact = np.exp(-(x-(x_0+c_H*t))**2/(4*D*t)-a*t)
+    #exact = np.exp(-(x-(x_0+c_H*t))**2/(4*mu*t)-a*t)
     #exact = exact / np.linalg.norm(exact)
     
     if N == 8 or N == 16 or N==32:

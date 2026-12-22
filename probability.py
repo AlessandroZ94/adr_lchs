@@ -8,7 +8,7 @@ from lchs import spectral_diff_adv, spectral_diff_adv_op
 
 n_qubits = 5
 
-D = 1
+mu = 1
 N = 2**n_qubits
 L = 2 * np.pi               
 time = 40  
@@ -52,7 +52,7 @@ print(f"Shift value: {shift}")
 
 #shift = 0.0
 for t in ts:
-    U, A = spectral_diff_adv_op(n_qubits, t, cx, c, D, L, a_x, shift)
+    U, A = spectral_diff_adv_op(n_qubits, t, cx, c, mu, L, a_x, shift)
     norm = np.linalg.norm(U,2)**2
     norms.append(norm)
 plt.semilogy(ts, np.exp(-2)*np.array(norms), '-', label='$e^{-2}\Vert U(t) \Vert^2$')
@@ -62,7 +62,7 @@ plt.semilogy(ts, np.exp(-2)*np.array(norms), '-', label='$e^{-2}\Vert U(t) \Vert
 #plt.axhline(np.exp(-2), color='k', linestyle='--', label=r'$e^{-2}$')
 Tau_c = L/c_H
 Tau_r = 1/min(a_x) if min(a_x) != 0 else np.inf
-Tau_D = L**2 / D
+Tau_D = L**2 / mu
 plt.axvline(Tau_c, color='r', linestyle='--', label=r'$t=\tau_c$')
 if Tau_r != np.inf:
     plt.axvline(Tau_r, color='y', linestyle='--', label=r'$t=\tau_r$')
