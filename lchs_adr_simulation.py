@@ -34,8 +34,8 @@ def spectral_diff_adv(n, t, cx, c, D, L, a, init_state):
 # ==== SIMULATION EXECUTION ====
 n_qubits = 5
 
-#D = 0.001
-D = 0.1
+D = 0.001
+#D = 0.1
 a_am = 0.1
 a_mid = 0.2
 c_am = 0.1
@@ -113,6 +113,6 @@ plt.show()
 plt.figure()
 plt.semilogy(ts, errs, 'o-')
 plt.xlabel(r'$t$')
-plt.ylabel(r'$||\boldsymbol{\phi} - \boldsymbol{\phi}_{h}||_2$')
+plt.ylabel(r'$||\boldsymbol{\phi} - \boldsymbol{\phi}_{h}||$')
 plt.savefig(f'./figures/diff_adv_error_{parameter_suffix}.pdf', bbox_inches='tight')
 plt.show()

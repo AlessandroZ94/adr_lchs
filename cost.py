@@ -34,7 +34,7 @@ alpha = np.exp(1)
 eps = 1e-3
 R = 2 * (1 + np.log((3 + 3 / (2 * np.pi)) / eps))
 
-times = [1, 100, 200, 300]
+times = [0.5, 1.0, 1.5, 2.0]
 n_qubits = np.arange(4, 11, 1)
 costs_times = []
 

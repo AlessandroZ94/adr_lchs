@@ -32,7 +32,7 @@ L = 2 * np.pi
 alpha = np.exp(1)
 
 eps_vector = [1e-3, 1e-4, 1e-5]
-times = np.linspace(1, 100, 100)
+times = np.linspace(1, 10, 10)
 n_qubits = 6
 costs_times = []
 
@@ -71,7 +71,7 @@ for eps in eps_vector:
 
 plt.xlabel(r'time ($t$)')
 plt.ylabel('oracle queries')
-
+plt.ticklabel_format(axis='y', style='sci', scilimits=(0,0))
 plt.legend(loc='best', fontsize=14)
 plt.tight_layout()
 stringname="./figures/queries.pdf"

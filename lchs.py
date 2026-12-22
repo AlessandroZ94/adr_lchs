@@ -5,7 +5,7 @@ from qiskit.circuit.library import StatePreparation, DiagonalGate, UnitaryGate
 from qiskit.quantum_info import Statevector
 from scipy.linalg import block_diag, expm
 from scipy import sparse
-from scipy.sparse.linalg import spsolve
+from scipy.sparse.linalg import splu
 
 # subroutine for QFT matrix (and its inverse) on n qubits
 def get_qft_mat(n):
@@ -219,54 +219,49 @@ def fe_spectral_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
         final_state = final_state / np.linalg.norm(final_state)
     return final_state
 
-def fe_fd_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
+def fd_diff_adv_op(n, cx, c, D, L, a):
+    """Periodic central-difference operator A, with d(phi)/dt = -A phi.
+
+    Same splitting as the spectral solvers:
+    A = -D*D2 + 1/2 (C*D1 + D1*C) + C'/2 + R
+    """
     N = 2**n
     dx = L / N
-    dt = t / 100000
-    N_steps = int(t / dt)
 
-    gamma = dt / dx
-    beta = D * dt / dx**2
-    
-    diag_main = (1.0 - 2*beta) * np.ones(N)
+    I = sparse.identity(N, format="csr")
+    right = I[(np.arange(N) + 1) % N]  # (right @ phi)[i] = phi[i+1], periodic
+    left = right.T
+    D1 = (right - left) / (2 * dx)
+    D2 = (right - 2 * I + left) / dx**2
 
-    diag_lower = beta + (gamma * c / 2.0)
-    diag_upper = beta - (gamma * c / 2.0)
+    C = sparse.diags(c)
+    return (-D * D2 + 0.5 * (C @ D1 + D1 @ C) + sparse.diags(0.5 * cx + a)).tocsr()
 
-    A = sparse.diags([diag_main, diag_lower, diag_upper, diag_lower, diag_upper], 
-                     [0, -1, 1, -N+1, N-1])
+def fe_fd_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
+    N_steps = 100000
+    dt = t / N_steps
+    A = fd_diff_adv_op(n, cx, c, D, L, a)
+    M = (sparse.identity(2**n) - dt * A).tocsr()
 
     state = init_state
     for _ in range(N_steps):
-        state = A @ state
+        state = M @ state
     final_state = state
-    if normalize: 
+    if normalize:
         final_state = state / np.linalg.norm(state)
     return final_state
 
 def be_fd_diff_adv(n, t, cx, c, D, L, a, init_state, normalize=True):
-    N = 2**n
-    dx = L / N
-    dt = t / 100000
-    N_steps = int(t / dt)
+    N_steps = 100000
+    dt = t / N_steps
+    A = fd_diff_adv_op(n, cx, c, D, L, a)
+    # The matrix is constant in time, so factorize it once
+    lu = splu((sparse.identity(2**n) + dt * A).tocsc())
 
-    gamma = dt / dx
-    beta = D * dt / dx**2
-    
-    diag_main = (1.0 + 2*beta) * np.ones(N)
-
-    # Note the flipped signs for the implicit LHS matrix
-    diag_lower = -beta - (gamma * c / 2.0)
-    diag_upper = -beta + (gamma * c / 2.0)
-
-    A = sparse.diags([diag_main, diag_lower, diag_upper, diag_lower, diag_upper], 
-                     [0, -1, 1, -N+1, N-1])
-    A = A.tocsr()
-    
     state = init_state
     for _ in range(N_steps):
-        state = spsolve(A, state)
+        state = lu.solve(state)
     final_state = state
-    if normalize: 
+    if normalize:
         final_state = state / np.linalg.norm(state)
     return final_state
